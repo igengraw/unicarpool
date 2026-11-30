@@ -1,6 +1,7 @@
 import { HttpError } from '../../shared/httpError.js';
 import * as repo from './repository.js';
 import { eventBus } from '../../shared/eventBus.js';
+import { log } from '../../shared/logger.js';
 import { tripCancelled } from './events.js';
 
 const isDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
@@ -41,6 +42,7 @@ export function updateTrip(token, id, b) {
 // The event is published only after the update succeeded.
 export async function cancelTrip(token, id, { update = repo.update, bus = eventBus } = {}) {
   const trip = await update(token, id, { status: 'cancelled' });
+  log('info', 'trip_cancelled', { tripId: trip.id, driverId: trip.driver_id });
   await bus.publish(tripCancelled(trip));
   return trip;
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { userClient } from '../../config/supabase.js';
 import { HttpError } from '../../shared/httpError.js';
 import { throwIfError } from '../../shared/dbError.js';
+import { log } from '../../shared/logger.js';
 import { eventBus } from '../../shared/events/eventBus.js';
 
 const COLUMNS = 'id, status, created_at, trip:trips(id, origin, destination, departure_time, status, driver:profiles(full_name))';
@@ -26,7 +27,14 @@ export async function reserve(token, tripId, clientFactory = userClient, eventPu
     p_trip_id: tripId
   });
 
-  throwIfError(error);
+  try {
+    throwIfError(error);
+  } catch (e) {
+    log('warn', 'reservation_rejected', { tripId, status: e.status, reason: e.message });
+    throw e;
+  }
+
+  log('info', 'reservation_created', { reservationId: data.id, tripId: data.trip_id });
 
   await eventPublisher({
     eventId: randomUUID(),

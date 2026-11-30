@@ -1,7 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import WebSocket from 'ws';
 import { env } from './env.js';
 
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
+// `ws` is passed explicitly: Node < 22 has no native WebSocket and supabase-js fails on startup without one.
+const options = {
+  auth: { persistSession: false, autoRefreshToken: false },
+  realtime: { transport: WebSocket },
+};
 
 // Anonymous client: sign up / sign in / verify tokens.
 export const anonClient = createClient(env.supabaseUrl, env.supabaseAnonKey, options);
