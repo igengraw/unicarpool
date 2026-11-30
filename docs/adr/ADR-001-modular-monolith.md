@@ -1,26 +1,26 @@
-# ADR-001: Use a layered modular monolith with a single PostgreSQL database
+# ADR-001: Use a Layered Modular Monolith with a Single PostgreSQL Database
 
-**Status:** Proposed
+**Status:** Accepted (implemented for Milestone 3 prototype)
 
 ## Context
-A small team must deliver trip creation, search, seat reservation and notifications in limited time. Reservations must stay consistent (no double booking) and access to other users' data must be blocked. Milestone 1 requires search results within 3 s (95% of searches) and strict access control for private reservation data.
+UniCarpool must support verified student access, trip creation and search, seat reservations, moderation, and notifications. The small team needs maintainable modules and correct reservation consistency without distributed transactions.
 
 ## Decision
-Build one backend application with clearly separated modules (Identity, Trips, Reservations, Notifications, Moderation) and layers (API, application service, domain, data access), backed by one relational database. Modules use each other only through public interfaces; direct access to another module's tables is forbidden. E-mail sending runs in a separate Notification Worker that reads a notification queue stored in the same database.
+Keep a single Node.js + Express Backend API, separated into Identity, Trips, Reservations, Notifications, and Moderation modules, with a React + Vite frontend and a separate Node.js notification worker. Use Supabase PostgreSQL as the system of record. Authorization runs at the API boundary, with Supabase Auth for identity and PostgreSQL RLS as additional data-access protection. Reservation changes are executed in PostgreSQL functions.
+
+## Reasons
+- A four-student team can build, run and debug one backend process; microservices would add deployment and consistency work that the project does not need.
+- Seat reservation needs one transaction over trips and reservations, which a single database gives for free.
+- Module folders with a public `index.js` keep boundaries clear, so a module can be split out later.
 
 ## Alternatives considered
-1. Microservices with one database per service.
-2. Monolith without module boundaries (all code and tables freely shared).
+1. Independent microservices with separate databases: substantially more deployment and consistency complexity.
+2. Unstructured monolith: easier initially, but makes module ownership and changes harder.
 
 ## Consequences
-**Positive**
-- Simple development and deployment.
-- Reservations use ordinary database transactions.
-- One place for authorization checks.
-- Fast search without inter-service calls.
-- Modules can later be split into services if needed.
+**Positive:** one API deployment; simpler local development and debugging; one PostgreSQL transaction for seat reservation; isolated module boundaries.
 
-**Negative**
-- One backend failure affects all functions (mitigated by running several instances).
-- Parts cannot be scaled independently.
-- Module boundaries are kept by review discipline; nothing enforces them automatically.
+**Negative:** backend availability affects all API modules; modules cannot scale independently; boundaries depend on team discipline. The notification worker and its SMTP integration require separate configuration.
+
+## Milestone 2 to Milestone 3 update
+Architecture style is unchanged. Milestone 3 identifies actual technology choices: React/Vite/CSS, Node.js/Express, Supabase PostgreSQL (including Supabase Auth/RLS and database RPC), and a Node.js/Nodemailer notification worker. The container diagram now makes Supabase Auth and SMTP integration explicit. This ADR updates the status from Proposed to Accepted because the architecture is represented in the submitted prototype code. Availability and performance targets from earlier milestones have not yet been independently load-tested.
