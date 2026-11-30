@@ -8,6 +8,11 @@ Multiple passengers can attempt to reserve the last available seat concurrently.
 ## Decision
 Keep reservation coordination inside the `public.reserve_seat(p_trip_id uuid)` PostgreSQL function, invoked from the Reservations service via the Supabase client RPC API. The function validates the authenticated user, locks the selected trip row with `SELECT ... FOR UPDATE`, rejects unavailable or full trips and the trip's driver, inserts the reservation, decrements `seats_available`, and inserts a pending notification within a single database transaction. PostgreSQL RLS and token-scoped requests complement this business rule.
 
+## Reasons
+- Correctness of the last seat matters more than portability: the database is the only place that can lock the row and change several tables atomically.
+- The function runs as the signed-in user (`auth.uid()`), so identity and RLS stay consistent with the rest of the API.
+- It removes extra infrastructure (queue, distributed lock) for a one-database system.
+
 ## Alternatives considered
 1. Separate application-side `SELECT`, `INSERT`, and `UPDATE` operations: may race and require additional coordination.
 2. Serialize reservations in an external queue: more infrastructure and operational complexity for a single-database prototype.

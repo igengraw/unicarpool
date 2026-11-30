@@ -73,3 +73,21 @@ test('rejects reservation when no seats are available', async () => {
     }
   );
 });
+
+test('rejected reservation is logged as reservation_rejected and counted', async () => {
+  const { setLogSink, resetLogger, metrics } = await import('../../shared/logger.js');
+  resetLogger(); // other tests in this file also bump the global counters
+  const lines = [];
+  setLogSink((l) => lines.push(JSON.parse(l)));
+  try {
+    await assert.rejects(reserve('test-token', 'trip-1', () => ({
+      rpc: async () => ({ data: null, error: { code: 'P0001', message: 'no seats available' } }),
+    })));
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].event, 'reservation_rejected');
+    assert.equal(lines[0].status, 409);
+    assert.equal(metrics().reservation_rejected, 1);
+  } finally {
+    resetLogger();
+  }
+});

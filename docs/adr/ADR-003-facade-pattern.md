@@ -13,6 +13,11 @@ Participating components:
 - Facade: `TripReservationFacade`
 - Subsystem: `TripService` (-> `TripRepository`), `ReservationService` (-> Supabase RPC `reserve_seat`)
 
+## Reasons
+- The flow create trip, search, reserve is the core use case, and the HTTP layer should depend on one simple interface.
+- The facade is injected with its services, so it is easy to test without Supabase.
+- It satisfies the course design-pattern requirement with a real, small use (no business rules inside).
+
 ## Alternatives considered
 1. Routers call the services directly (previous state): fewer files, but the flow is spread over two routers and each client must know both services.
 2. One large service for trips and reservations: removes the delegation but mixes two responsibilities and breaks the module boundaries from ADR-001.

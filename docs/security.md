@@ -1,0 +1,21 @@
+# Security plan
+
+Scope: UniCarpool backend API (Express), Supabase (Auth + PostgreSQL), notification worker, web frontend.
+Every row below names a risk that exists in *this* system, the control, and where the control lives in the code, so it can be shown in a demo.
+
+| # | Risk | Control | Where | Evidence |
+|---|------|---------|-------|----------|
+| 1 | Anonymous user reads or changes data (reserve a seat, create a trip) | Every business route sits behind `requireAuth`: a missing, invalid or expired Supabase JWT gives `401`. Failed attempts are logged as `auth_failed`. | `backend/src/middleware/auth.js` | `auth.test.js`; `app.test.js` ("anonymous user cannot reserve a seat") |
+| 2 | Outsider registers and uses the service (the system is for university students only) | Only users with a **verified** e-mail on `UNIVERSITY_EMAIL_DOMAIN` pass `requireAuth` (`403` otherwise). Look-alike domains such as `sdu.edu.kz.evil.com` are rejected. | `identity/validators.js`, `auth.js` | `validators.test.js`, `auth.test.js` |
+| 3 | A user reads or modifies another user's reservation, trip or notification | Defence in depth. The backend queries the database **as the signed-in user** (`userClient(token)`), and PostgreSQL Row Level Security decides what that user may see: reservations only for the passenger or the trip's driver, trips editable only by their driver, notifications only by their owner. A foreign record is answered with `404`, so its existence is not leaked. | `db/schema.sql` (policies), `config/supabase.js` | `trips/repository.test.js` (RLS-hidden trip gives 404; queries carry the user's token) |
+| 4 | Double booking: two passengers take the last seat at the same time | The seat check, insert and decrement run in one database transaction, `reserve_seat()`, which locks the trip row (`FOR UPDATE`). `UNIQUE (trip_id, passenger_id)` stops the same passenger booking twice. `CHECK (seats_available >= 0)` is the last safety net. | `db/schema.sql` | `reservations/service.test.js` (no seats gives 409); ADR-002 |
+| 5 | Privilege escalation: a student calls admin functions (reports, metrics) | `requireAdmin` reads the role from `profiles` through the user's own client. The role cannot be set by the client. Denied attempts are logged as `admin_access_denied`. | `auth.js`, `app.js` (`/api/metrics`) | `app.test.js` (metrics without a token gives 401) |
+| 6 | Secret leaks: `service_role` key, SMTP password or `.env` committed to the repository | Secrets only in environment variables. `.env` and `.env.*` are git-ignored, only `.env.example` (no values) is committed. The `service_role` key is used only by the worker, never by request handling. Tests use fake config (`src/test-setup.js`), so no real key is ever needed. | `.gitignore`, `*/.env.example`, `backend/src/test-setup.js` | `git ls-files \| grep env` lists only `.env.example` files |
+| 7 | Injection through search text (`%`, `_` wildcards used to scan all trips) and malformed input | Search text is escaped before it is used in `ILIKE`. All queries go through the Supabase client (parameterised), no SQL is built from strings. Inputs are validated in services (dates, seat count 1-8, required fields). | `trips/repository.js`, `trips/service.js` | `trips/repository.test.js` (wildcards escaped) |
+| 8 | Internal details leak in error messages | `throwIfError` and `errorHandler` turn unknown database errors into a generic `500 Internal server error`. The real cause only goes to the server log. `helmet` sets safe HTTP headers; CORS is limited to `CORS_ORIGIN`. | `shared/dbError.js`, `errorHandler.js`, `app.js` | `trips/repository.test.js` (500 does not leak details) |
+
+## Known gaps (planned, not implemented)
+- **No rate limiting** on `/api/auth/login`, so password guessing is only limited by Supabase's own limits. Planned: `express-rate-limit`.
+- **JWT is stored in `localStorage`** in the frontend, so an XSS bug could steal it. Mitigation today: React escapes output and `helmet` is enabled. Planned: HttpOnly cookie.
+- **Audit records are kept in memory** (`audit/repository.js`) and are lost on restart. Planned: an `audit_log` table.
+- **Worker runs as `service_role`** (it needs to read e-mail addresses). Keep it on a trusted host and run a single instance.
