@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from './api.js';
 import Login from './pages/Login.jsx';
-import Search from './pages/Search.jsx';
+import Home from './pages/Home.jsx'
 import CreateTrip from './pages/CreateTrip.jsx';
 import MyReservations from './pages/MyReservations.jsx';
 
@@ -40,7 +40,7 @@ export default function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Search />} />
+          <Route path="/" element={<Home user={user} />} />
           <Route path="/offer" element={<CreateTrip />} />
           <Route path="/reservations" element={<MyReservations />} />
           <Route path="*" element={<Navigate to="/" replace />} />
