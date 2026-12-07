@@ -5,6 +5,7 @@ import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx'
 import CreateTrip from './pages/CreateTrip.jsx';
 import MyReservations from './pages/MyReservations.jsx';
+import NotificationBell from './components/NotificationBell.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -36,7 +37,7 @@ export default function App() {
           <NavLink to="/offer">Offer a ride</NavLink>
           <NavLink to="/reservations">My reservations</NavLink>
         </nav>
-        <span>{user.full_name} <button onClick={logout}>Log out</button></span>
+        <span className="nav-user"><NotificationBell /> {user.full_name} <button onClick={logout}>Log out</button></span>
       </header>
       <main>
         <Routes>

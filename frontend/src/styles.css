@@ -32,3 +32,15 @@ button.secondary { background: #fff; color: var(--blue); border: 1px solid var(-
 .badge { background: #e3ecf7; color: var(--dark); border-radius: 12px; padding: 3px 10px; font-size: 12px; }
 .leaflet-tooltip.flag { font-weight: 600; background: #fff7e6; border: 1px solid #e67e22; color: #7a3e00; }
 @media (max-width: 820px) { .home { grid-template-columns: 1fr; } .map-col { position: static; } .map { height: 360px; } }
+/* In-app notifications */
+.nav-user { display: flex; align-items: center; gap: 10px; }
+.bell { position: relative; display: inline-block; }
+.bell-button { position: relative; background: none; font-size: 20px; padding: 4px 8px; }
+.bell-button:hover { background: rgba(255, 255, 255, 0.15); }
+.bell-badge { position: absolute; top: -2px; right: -4px; background: #e74c3c; color: #fff; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 1px 6px; }
+.bell-panel { position: absolute; right: 0; top: 40px; width: 340px; max-height: 420px; overflow-y: auto; background: #fff; color: #1a1a1a; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 12px; z-index: 1500; }
+.bell-item { border-top: 1px solid var(--border); padding: 8px 0; font-size: 14px; }
+.bell-item.new { background: #eef5fd; margin: 0 -12px; padding: 8px 12px; }
+.bell-subject { font-weight: 600; }
+.muted { color: #6b7785; font-size: 12px; }
+.toast { position: fixed; right: 16px; bottom: 16px; max-width: 340px; background: var(--dark); color: #fff; border-radius: 8px; padding: 12px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); z-index: 2000; cursor: pointer; }
