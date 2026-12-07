@@ -10,6 +10,7 @@ Our system connects students who need a ride with students who can offer one. A 
 - Driver creates, edits and cancels a trip (origin, destination, time, seats).
 - Passenger searches trips by route and time window, and reserves or cancels a seat. Seat reservation is atomic (no double booking).
 - E-mail notifications to the driver (new/cancelled reservation) and to passengers (trip changed/cancelled) through a background worker.
+- In-app notification bell: the driver sees who reserved or cancelled a seat (updates every 15 s).
 - Reports about users or trips; administrator can review them.
 - Internal events (`ReservationCreated`, `TripCancelled`) feed an audit record and a driver-cancellation statistic.
 
