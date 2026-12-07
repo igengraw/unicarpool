@@ -1,7 +1,7 @@
 import { userClient } from '../../config/supabase.js';
 import { throwIfError } from '../../shared/dbError.js';
 
-const COLUMNS = 'id, origin, destination, departure_time, seats_total, seats_available, status, driver_id, driver:profiles(full_name)';
+const COLUMNS = 'id, origin, destination, origin_lat, origin_lng, dest_lat, dest_lng, departure_time, seats_total, seats_available, status, driver_id, driver:profiles(full_name)';
 const like = (s) => `%${String(s).replace(/[%_\\]/g, '\\$&')}%`;
 
 export async function search(token, { origin, destination, from, to }) {
@@ -11,7 +11,7 @@ export async function search(token, { origin, destination, from, to }) {
     .order('departure_time');
   if (origin) q = q.ilike('origin', like(origin));
   if (destination) q = q.ilike('destination', like(destination));
-  const { data, error } = await q.limit(50);
+  const { data, error } = await q.limit(100);
   throwIfError(error);
   return data;
 }
