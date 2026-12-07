@@ -76,6 +76,7 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- reserve a seat atomically (no double booking): lock the trip row, check, insert, decrement
+-- The driver's notification includes the passenger's name (in-app bell and e-mail).
 create or replace function public.reserve_seat(p_trip_id uuid) returns public.reservations
 language plpgsql security definer set search_path = public as $$
 declare t public.trips; r public.reservations;
@@ -88,7 +89,11 @@ begin
   insert into public.reservations (trip_id, passenger_id) values (p_trip_id, auth.uid()) returning * into r;
   update public.trips set seats_available = seats_available - 1 where id = p_trip_id;
   insert into public.notifications (user_id, subject, body)
-    values (t.driver_id, 'New reservation', 'A passenger reserved a seat on your trip to ' || t.destination || '.');
+    values (t.driver_id, 'New reservation',
+      coalesce((select full_name from public.profiles where id = auth.uid()), 'A passenger')
+      || ' reserved a seat on your trip ' || t.origin || ' -> ' || t.destination
+      || ' (' || to_char(t.departure_time at time zone 'Asia/Almaty', 'DD.MM HH24:MI') || ').'
+      || ' Seats left: ' || (t.seats_available - 1) || '.');
   return r;
 end $$;
 
@@ -102,7 +107,10 @@ begin
   update public.reservations set status = 'cancelled' where id = r.id returning * into r;
   update public.trips set seats_available = seats_available + 1 where id = r.trip_id returning * into t;
   insert into public.notifications (user_id, subject, body)
-    values (t.driver_id, 'Reservation cancelled', 'A passenger cancelled a seat on your trip to ' || t.destination || '.');
+    values (t.driver_id, 'Reservation cancelled',
+      coalesce((select full_name from public.profiles where id = auth.uid()), 'A passenger')
+      || ' cancelled a seat on your trip ' || t.origin || ' -> ' || t.destination
+      || ' (' || to_char(t.departure_time at time zone 'Asia/Almaty', 'DD.MM HH24:MI') || ').');
   return r;
 end $$;
 
