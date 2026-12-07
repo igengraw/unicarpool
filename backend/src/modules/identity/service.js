@@ -2,12 +2,14 @@ import { anonClient, userClient } from '../../config/supabase.js';
 import { env } from '../../config/env.js';
 import { HttpError } from '../../shared/httpError.js';
 import { throwIfError } from '../../shared/dbError.js';
-import { isUniversityEmail } from './validators.js';
+import { isUniversityEmail, parseDomains } from './validators.js';
 
 // FR1: only verified university students can create an account.
 export async function register({ email, password, fullName, studentId }) {
-  if (!isUniversityEmail(email, env.universityEmailDomain))
-    throw new HttpError(400, `Use your university e-mail (@${env.universityEmailDomain})`);
+  if (!isUniversityEmail(email, env.universityEmailDomain)) {
+    const allowed = parseDomains(env.universityEmailDomain).map((d) => '@' + d).join(' or ');
+    throw new HttpError(400, `Use your university e-mail (${allowed})`);
+  }
   if (typeof password !== 'string' || password.length < 8)
     throw new HttpError(400, 'Password must be at least 8 characters');
   if (!fullName || typeof fullName !== 'string') throw new HttpError(400, 'Full name is required');
